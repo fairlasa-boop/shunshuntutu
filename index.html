@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>顺顺的鱼塘：全员恶人恋爱史</title>
+    <style>
+        /* --- 全局样式 --- */
+        body {
+            margin: 0;
+            background-color: #050505;
+            font-family: "Microsoft YaHei", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            color: white;
+        }
+
+        /* --- 游戏主舞台 --- */
+        #game-container {
+            width: 1100px;
+            height: 700px;
+            position: relative;
+            background-color: #000;
+            background-size: cover;
+            border: 4px solid #ff69b4;
+            box-shadow: 0 0 60px rgba(255, 105, 180, 0.4);
+            overflow: hidden;
+        }
+
+        /* --- 1. 标题画面 --- */
+        #title-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #220011 0%, #000000 100%);
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 60px;
+            color: #ff69b4;
+            text-shadow: 4px 4px 0px #fff;
+            margin-bottom: 30px;
+            letter-spacing: 5px;
+            text-align: center;
+        }
+
+        .menu-btn {
+            width: 300px;
+            padding: 15px;
+            margin: 8px;
+            background: transparent;
+            border: 3px solid #ff69b4;
+            color: #ff69b4;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .menu-btn:hover {
+            background: #ff69b4;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        /* 危险按钮（重置） */
+        .danger-btn {
+            border-color: #ff3333;
+            color: #ff3333;
+            font-size: 16px;
+            width: 200px;
+            margin-top: 30px;
+        }
+        .danger-btn:hover {
+            background: #ff3333;
+            color: white;
+        }
+
+        /* --- 2. 游戏内UI --- */
+        #game-ui { display: none; width: 100%; height: 100%; position: relative; }
+
+        /* 顶部功能栏 */
+        #top-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        #stats-ui {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 30px;
+            border: 2px solid #ff69b4;
+            font-size: 16px;
+            color: #ff69b4;
+            font-weight: bold;
+        }
+
+        .sys-btn {
+            background: #333;
+            color: white;
+            border: 1px solid #666;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-left: 10px;
+        }
+        .sys-btn:hover { background: #ff69b4; border-color: #ff69b4; }
+
+        /* 通知弹窗 */
+        #notification {
+            position: absolute;
+            top: -100px; left: 50%; transform: translateX(-50%);
+            background: #fff;
+            color: #ff69b4;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            z-index: 1000;
+            transition: top 0.5s;
+        }
+
+        /* 立绘层 (已修复穿模 + 调整间距) */
+        .char-container {
+            position: absolute;
+            bottom: 240px;
+            width: 100%;
+            height: 400px;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .char-img {
+            font-size: 240px;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.2));
+            transition: all 0.3s ease-out;
+            position: absolute;
+            bottom: 0;
+            transform: translateZ(0); 
+        }
+
+        /* 角色位置修正：防止重叠 */
+        .pos-left { left: 5%; transform: scale(0.9); z-index: 5; }
+        .pos-right { right: 5%; transform: scale(0.9); z-index: 5; }
+        .pos-center { left: 50%; transform: translateX(-50%) scale(1.1); z-index: 20; }
+
+        .blue-hair { filter: hue-rotate(180deg) saturate(300%) drop-shadow(0 0 15px blue); }
+        .small-toad { transform: scale(0.4) translate(150px, 150px); filter: brightness(0.8); }
+
+        /* 对话框 */
+        #dialog-box {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 230px;
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 4px solid #ff69b4;
+            z-index: 50;
+            padding: 40px 60px;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        #speaker-tag {
+            position: absolute;
+            top: -25px;
+            left: 60px;
+            background: #ff69b4;
+            color: #fff;
+            padding: 5px 30px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: 900;
+            border: 2px solid #fff;
+        }
+
+        #text-content { font-size: 22px; line-height: 1.6; letter-spacing: 1px; }
+
+        /* 选项层 */
+        #choice-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .choice-btn {
+            width: 800px;
+            padding: 18px 30px;
+            background: linear-gradient(90deg, #333 0%, #444 100%);
+            border: 2px solid #ff69b4;
+            border-radius: 50px;
+            font-size: 20px;
+            color: #fff;
+            cursor: pointer;
+            text-align: left;
+            transition: transform 0.2s;
+        }
+        .choice-btn:hover { transform: scale(1.02); background: #ff69b4; color: #000; font-weight: bold; }
+
+        /* --- 3. 存档/读档/图鉴 界面 --- */
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 600;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 50px;
+        }
+        
+        .overlay-title { font-size: 40px; color: #ff69b4; margin-bottom: 30px; }
+        .close-btn { position: absolute; top: 30px; right: 40px; font-size: 30px; cursor: pointer; color: white; }
+
+        .save-slots { display: flex; flex-direction: column; gap: 20px; }
+        .slot {
+            width: 600px;
+            padding: 20px;
+            border: 2px solid #555;
+            background: #222;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        .slot:hover { border-color: #ff69b4; }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 900px;
+            height: 500px;
+            overflow-y: auto;
+        }
+        .gallery-item {
+            background: #222;
+            border: 1px solid #444;
+            padding: 15px;
+            text-align: center;
+            border-radius: 10px;
+        }
+        .gallery-item.locked { color: #555; }
+        .gallery-item.unlocked { border-color: #ff69b4; color: #fff; background: #331122; }
+        .end-title { font-weight: bold; font-size: 18px; margin-bottom: 5px; }
+        .end-desc { font-size: 12px; color: #aaa; }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <div id="notification">✅ 结局已收录！</div>
+
+    <div id="title-screen">
+        <h1>顺顺的鱼塘<br><span style="font-size:30px;">全员恶人恋爱史</span></h1>
+        <div class="menu-btn" onclick="startGame('new')">开始游戏</div>
+        <div class="menu-btn" onclick="showSaveLoad('load')">读取存档</div>
+        <div class="menu-btn" onclick="showGallery()">结局图鉴</div>
+        
+        <div class="menu-btn danger-btn" onclick="resetAllData()">⚠️ 重置所有数据</div>
+    </div>
+
+    <div id="game-ui">
+        <div id="top-bar">
+            <div id="stats-ui">
+                🍵 茶艺: <span id="tea-score">0</span> | 🔥 混乱: <span id="chaos-score">0</span>%
+            </div>
+            <div>
+                <button class="sys-btn" onclick="showSaveLoad('save')">存档</button>
+                <button class="sys-btn" onclick="showSaveLoad('load')">读档</button>
+                <button class="sys-btn" onclick="returnToTitle()">返回标题</button>
+            </div>
+        </div>
+
+        <div class="char-container" id="char-layer"></div>
+        <div id="choice-overlay"></div>
+
+        <div id="dialog-box" onclick="nextStep()">
+            <div id="speaker-tag"></div>
+            <div id="text-content"></div>
+            <div style="text-align: right; color: #ff69b4; margin-top: 10px;">▼ 点击继续</div>
+        </div>
+    </div>
+
+    <div id="overlay-ui" class="overlay-screen">
+        <div class="close-btn" onclick="closeOverlay()">❌</div>
+        <div id="overlay-content"></div>
+    </div>
+
+</div>
+
+<script>
+    /* --- 结局配置 --- */
+    const endingsConfig = {
+        'bad_dog': { title: '腹中餐', desc: '被大胖狗吞食。' },
+        'bad_dog_2': { title: '笼中鸟', desc: '被大胖狗终身监禁。' },
+        'bad_dog_3': { title: '强制记忆', desc: '被大胖狗施加痛苦。' },
+        'bad_cow': { title: '填鸭', desc: '拒绝牛鞭汤，被做成食材。' },
+        'bad_cow_eat': { title: '最后的晚餐', desc: '喝下牛鞭汤，成为祭品。' },
+        'bad_mice_hubei': { title: '碳水地狱', desc: '被湖北鼠关起来吃热干面。' },
+        'bad_mice_shandong': { title: '编制内的藏品', desc: '被山东鼠做成标本。' },
+        'bad_toad': { title: '泥潭新娘', desc: '嫁给蛤蟆，沉入下水道。' },
+        'bad_toad_kick': { title: '窒息的父爱', desc: '因为踢飞小蛤蟆被勒死。' },
+        'end_normal': { title: '幸存者', desc: '拿着钱跑路，只是个普通人。' },
+        'end_bad_scream': { title: '噪音致死', desc: '试图骂赢尖叫骷髅。' },
+        'end_chaos': { title: '团灭', desc: '加入混战，同归于尽。' },
+        'end_true': { title: '玩偶之家', desc: '真结局：全员石化，加冕为王。' }
+    };
+
+    /* --- 剧本数据 --- */
+    const script = {
+        'start': {
+            bg: '#111', speaker: '顺顺',
+            text: ['（内心）我叫顺顺。一只黑莲花垂耳兔。', '欢迎来到我的鱼塘。这里住满了我的怪胎追求者。', '今天，我要收割他们的心。'],
+            next: 'gate_dog'
+        },
+        'gate_dog': {
+            bg: '#222', chars: [{emoji:'🐶', pos:'pos-center'}], speaker: '大胖狗',
+            text: ['“顺顺！顺顺！”', '（大胖狗趴在铁门上，口水直流。）', '“外面太危险了……快进来，我要把你锁在狗窝里保护起来……”'],
+            next: 'choice_dog'
+        },
+        'choice_dog': {
+            type: 'choice', title: '大胖狗想监禁你。',
+            options: [
+                { txt: '【强硬】“滚！好狗不挡道！”', next: 'bad_dog', chaos: 10 },
+                { txt: '【茶艺】（发抖）“胖胖……我好冷……我要冻死了……”', next: 'pass_dog', tea: 10 },
+                { txt: '【利诱】“让你摸一下头，放我进去。”', next: 'bad_dog_2', tea: 0 },
+                { txt: '【装傻】“你是谁？我不认识。”', next: 'bad_dog_3', tea: 5 }
+            ]
+        },
+        'bad_dog': { end: true, id: 'bad_dog', text: '大胖狗被激怒了，一口把你吞了下去。“既然你不听话，那就融为一体吧。”' },
+        'bad_dog_2': { end: true, id: 'bad_dog_2', text: '大胖狗把你拖进了笼子。“我不要摸头，我只要你永远在笼子里。”' },
+        'bad_dog_3': { end: true, id: 'bad_dog_3', text: '大胖狗崩溃了：“顺顺忘记我了……那我只好让你重新记住痛觉。”' },
+        
+        'pass_dog': {
+            bg: '#222', chars: [{emoji:'🐶', pos:'pos-center'}], speaker: '大胖狗',
+            text: ['（听到“死”字，大胖狗破防。）', '“不！！顺顺不能死！”', '（他用头撞开铁门，满脸是血。）', '“快进去……谁欺负你我就咬死谁！”'],
+            next: 'garden_intro'
+        },
+        'garden_intro': {
+            bg: '#333', chars: [{emoji:'🫏', pos:'pos-left', style:'blue-hair'}, {emoji:'🐂', pos:'pos-right'}], speaker: '顺顺',
+            text: ['庭院里。', '【蓝发驴】正在梳理他那杀马特的蓝色长发。', '【疯牛】端着一口锅，满身油腻。'],
+            next: 'garden_talk'
+        },
+        'garden_talk': {
+            bg: '#333', chars: [{emoji:'🐂', pos:'pos-center'}], speaker: '疯牛',
+            text: ['“顺顺，饿了吧？这是【原味大补汤】。”', '“这是我身上刚切下来的部分……还热乎着呢。”', '（汤里浮着一根不可名状的长条物体。）'],
+            next: 'choice_garden'
+        },
+        'choice_garden': {
+            type: 'choice', title: '面对原味牛鞭汤。',
+            options: [
+                { txt: '【拒绝】“呕——太恶心了！”', next: 'bad_cow' },
+                { txt: '【挑拨】“驴说这东西太油腻，只有乡下人才吃。”', next: 'pass_garden_tea', tea: 20, chaos: 30 },
+                { txt: '【羞辱】“我不爱吃牛鞭……我想尝尝驴哥哥的驴鞭和马鞭……听说更有嚼劲。”', next: 'pass_garden_whip', tea: 50, chaos: 100 },
+                { txt: '【接受】“谢谢牛哥哥。”', next: 'bad_cow_eat' }
+            ]
+        },
+        'bad_cow': { end: true, id: 'bad_cow', text: '疯牛怒了：“你嫌弃我的爱？那就把你做成汤！”' },
+        'bad_cow_eat': { end: true, id: 'bad_cow_eat', text: '你喝下了汤，被迷晕做成了祭品。' },
+        
+        'pass_garden_tea': {
+            bg: '#333', chars: [{emoji:'🐂', pos:'pos-right'}, {emoji:'🫏', pos:'pos-left', style:'blue-hair'}], speaker: '顺顺',
+            text: ['牛：“死驴！你说谁是乡下人？”', '驴：“呵，非主流蓝发才是艺术。”', '（两人打了起来。你趁机溜走。）'],
+            next: 'mice_intro'
+        },
+        'pass_garden_whip': {
+            bg: '#400', chars: [{emoji:'🫏', pos:'pos-center', style:'blue-hair'}], speaker: '蓝发驴',
+            text: ['驴吓得蓝毛竖起：“顺顺……那个不能吃啊！”', '牛狂喜：“死驴！快切下来给顺顺助兴！”', '（牛拿刀追杀驴。场面极度混乱。）'],
+            next: 'mice_intro'
+        },
+        
+        'mice_intro': {
+            bg: '#111', chars: [{emoji:'🐭', pos:'pos-left'}, {emoji:'🐁', pos:'pos-right'}], speaker: '争吵声',
+            text: ['大厅里。', '【湖北鼠】（初恋）：“顺顺是我的！记得我们的热干面吗？”', '【山东鼠】（编制男）：“跟我回山东！我有编制！”'],
+            next: 'choice_mice'
+        },
+        'choice_mice': {
+            type: 'choice', title: '鼠辈争霸。',
+            options: [
+                { txt: '【选初恋】“湖北哥哥，我忘不了过去。”', next: 'bad_mice_hubei', tea: 5 },
+                { txt: '【选编制】“山东哥哥，你会给我考公名额吗？”', next: 'bad_mice_shandong', tea: 5 },
+                { txt: '【挑拨】“你们两个加起来，也没驴的一根蓝毛值钱。”', next: 'pass_mice_insult', chaos: 50 },
+                { txt: '【茶艺】“别吵了……不要为了我伤了兄弟和气（哭）”', next: 'pass_mice_tea', tea: 30 }
+            ]
+        },
+        'bad_mice_hubei': { end: true, id: 'bad_mice_hubei', text: '湖北鼠把你带回武汉，逼你天天吃热干面直到撑死。' },
+        'bad_mice_shandong': { end: true, id: 'bad_mice_shandong', text: '山东鼠把你做成了标本，放在考公奖状旁边。' },
+        
+        'pass_mice_tea': {
+            bg: '#111', chars: [{emoji:'🐭', pos:'pos-left'}, {emoji:'🐁', pos:'pos-right'}], speaker: '鼠兄弟',
+            text: ['“弟！怎能让顺顺哭！”', '“哥！我们去把后面的追兵杀了吧！”', '（两只老鼠冲向了庭院。）'],
+            next: 'toad_intro'
+        },
+        'pass_mice_insult': {
+            bg: '#111', speaker: '鼠兄弟', text: ['“我们不如那头非主流驴？”', '“走！去剥了驴皮！”', '（祸水东引成功。）'], next: 'toad_intro'
+        },
+        
+        'toad_intro': {
+            bg: '#002200', chars: [{emoji:'🐸', pos:'pos-center'}, {emoji:'🐸', pos:'pos-right', style:'small-toad'}], speaker: '大蛤蟆',
+            text: ['【大蛤蟆】满手金戒指。脚边有一只阴森的【小蛤蟆】。', '大蛤蟆：“嫁给我，下水道归你。”', '小蛤蟆：“妈……想钻进裙子里……”'],
+            next: 'choice_toad'
+        },
+        'choice_toad': {
+            type: 'choice', title: '阴湿父子。',
+            options: [
+                { txt: '【贪财】“哇，金戒指！我愿意！”', next: 'bad_toad' },
+                { txt: '【母爱欺诈】（抱起小蛤蟆）“乖儿子……让你爸去赶走坏人，妈妈就抱你。”', next: 'pass_toad', tea: 40, chaos: 80 },
+                { txt: '【踢飞】一脚把小蛤蟆踢飞。', next: 'bad_toad_kick', chaos: 20 },
+                { txt: '【无视】直接走过去。', next: 'bad_toad' }
+            ]
+        },
+        'bad_toad': { end: true, id: 'bad_toad', text: '你被带回下水道，封在水泥里做了新娘。' },
+        'bad_toad_kick': { end: true, id: 'bad_toad_kick', text: '大蛤蟆暴怒，伸出长舌头勒住了你的脖子。' },
+        'pass_toad': {
+            bg: '#002200', chars: [{emoji:'🐸', pos:'pos-center'}], speaker: '大蛤蟆',
+            text: ['“为了儿子的幸福！为了女神！”', '（大蛤蟆咆哮着冲向了身后的大混战。）', '（你把小蛤蟆扔进垃圾桶，走向阁楼。）'],
+            next: 'final_skeleton'
+        },
+        
+        'final_skeleton': {
+            bg: '#fff', chars: [{emoji:'💀', pos:'pos-center'}], speaker: '尖叫骷髅',
+            text: ['阁楼里，尖叫骷髅坐在轮椅上。', '他一边尖叫一边骂脏话：“我操***！你个***！滚出去！”', '楼下传来了全员大混战的声音。'],
+            next: 'choice_final'
+        },
+        'choice_final': {
+            type: 'choice', title: '最后的抉择。',
+            options: [
+                { txt: '【逃跑】拿钱跳窗。', next: 'end_normal' },
+                { txt: '【女王】亲吻骷髅。', next: 'end_true' },
+                { txt: '【对骂】“你嘴巴放干净点！”', next: 'end_bad_scream' },
+                { txt: '【加入】打群架。', next: 'end_chaos' }
+            ]
+        },
+        'end_normal': { end: true, id: 'end_normal', text: '你带着钱跑了。庄园毁灭了。你是个富有的幸存者。' },
+        'end_bad_scream': { end: true, id: 'end_bad_scream', text: '你被声波震碎了大脑。' },
+        'end_chaos': { end: true, id: 'end_chaos', text: '大家同归于尽。无人生还。' },
+        'end_true': {
+            bg: '#fff', chars: [{emoji:'🐰', pos:'pos-center'}, {emoji:'👑', pos:'pos-center', style:'transform:translateY(-120px)'}],
+            speaker: '顺顺',
+            text: ['我吻了骷髅的额头。', '“我操……？”骷髅愣住了。', '尖叫声变成了石化魔咒。追兵们全部变成了石像。', '我坐在骷髅怀里，看着满屋子的手办。', '“这才是完美的家。”'],
+            end: true, id: 'end_true', isTrueEnd: true
+        }
+    };
+
+    /* --- 游戏引擎 --- */
+    let currentState = { step: 'start', index: 0, tea: 0, chaos: 0 };
+    
+    // 初始化
+    function init() {
+        const savedEnds = localStorage.getItem('shunshun_endings');
+        window.unlockedEndings = savedEnds ? JSON.parse(savedEnds) : [];
+    }
+    init();
+
+    function startGame(mode) {
+        document.getElementById('title-screen').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'block';
+        if(mode === 'new') {
+            currentState = { step: 'start', index: 0, tea: 0, chaos: 0 };
+            render();
+        }
+    }
+
+    function render() {
+        const node = script[currentState.step];
+        
+        document.getElementById('tea-score').innerText = currentState.tea;
+        document.getElementById('chaos-score').innerText = currentState.chaos;
+        
+        if (node.end) {
+            handleEnding(node);
+            return;
+        }
+
+        document.getElementById('game-container').style.background = node.bg;
+        
+        if (node.type === 'choice') {
+            document.getElementById('dialog-box').style.display = 'none';
+            const panel = document.getElementById('choice-overlay');
+            panel.style.display = 'flex';
+            panel.innerHTML = `<h2 style="color:#ff69b4; margin-bottom:30px;">${node.title}</h2>`;
+            node.options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'choice-btn';
+                btn.innerText = `${idx+1}. ${opt.txt}`;
+                btn.onclick = () => {
+                    currentState.tea += (opt.tea || 0);
+                    currentState.chaos += (opt.chaos || 0);
+                    currentState.step = opt.next;
+                    currentState.index = 0;
+                    panel.style.display = 'none';
+                    render();
+                };
+                panel.appendChild(btn);
+            });
+            return;
+        }
+
+        document.getElementById('dialog-box').style.display = 'block';
+        const layer = document.getElementById('char-layer');
+        layer.innerHTML = '';
+        if (node.chars) {
+            node.chars.forEach(c => {
+                const img = document.createElement('div');
+                img.className = `char-img ${c.pos} ${c.style || ''}`;
+                img.innerText = c.emoji;
+                layer.appendChild(img);
+            });
+        }
+        document.getElementById('speaker-tag').innerText = node.speaker;
+        document.getElementById('text-content').innerText = node.text[currentState.index];
+    }
+
+    function nextStep() {
+        const node = script[currentState.step];
+        if (node.type === 'choice' || node.end) return;
+
+        currentState.index++;
+        if (currentState.index < node.text.length) {
+            document.getElementById('text-content').innerText = node.text[currentState.index];
+        } else {
+            if (node.next) {
+                currentState.step = node.next;
+                currentState.index = 0;
+                render();
+            }
+        }
+    }
+
+    function handleEnding(node) {
+        document.getElementById('choice-overlay').style.display = 'none';
+        document.getElementById('dialog-box').style.display = 'block';
+        if (!node.chars) document.getElementById('char-layer').innerHTML = '';
+        
+        document.getElementById('speaker-tag').innerText = node.isTrueEnd ? 'TRUE END' : 'BAD END';
+        document.getElementById('text-content').innerText = node.text;
+
+        // 保存结局
+        if (!window.unlockedEndings.includes(node.id)) {
+            window.unlockedEndings.push(node.id);
+            localStorage.setItem('shunshun_endings', JSON.stringify(window.unlockedEndings));
+            showNotification(`✅ 结局 [${endingsConfig[node.id].title}] 已解锁！`);
+        }
+
+        const returnBtn = document.createElement('div');
+        returnBtn.innerText = "🔄 点击返回标题界面";
+        returnBtn.style.color = "#ff69b4";
+        returnBtn.style.marginTop = "20px";
+        returnBtn.style.cursor = "pointer";
+        returnBtn.onclick = returnToTitle;
+        document.getElementById('text-content').appendChild(returnBtn);
+        
+        document.getElementById('dialog-box').onclick = null;
+    }
+
+    function returnToTitle() {
+        document.getElementById('dialog-box').onclick = nextStep;
+        document.getElementById('game-ui').style.display = 'none';
+        document.getElementById('title-screen').style.display = 'flex';
+        document.getElementById('overlay-ui').style.display = 'none';
+    }
+
+    function showNotification(msg) {
+        const notif = document.getElementById('notification');
+        notif.innerText = msg;
+        notif.style.top = '20px';
+        setTimeout(() => { notif.style.top = '-100px'; }, 3000);
+    }
+
+    function showSaveLoad(mode) {
+        const overlay = document.getElementById('overlay-ui');
+        overlay.style.display = 'flex';
+        const content = document.getElementById('overlay-content');
+        content.innerHTML = `<div class="overlay-title">${mode === 'save' ? '保存进度' : '读取进度'}</div>`;
+        const container = document.createElement('div');
+        container.className = 'save-slots';
+        const saves = JSON.parse(localStorage.getItem('shunshun_saves') || '[null, null, null]');
+
+        [0, 1, 2].forEach(i => {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            const save = saves[i];
+            if (save) {
+                slot.innerHTML = `<div>存档 ${i+1}</div><div>${new Date(save.time).toLocaleString()} - 茶艺:${save.data.tea}</div>`;
+            } else {
+                slot.innerHTML = `<div>存档 ${i+1}</div><div>空</div>`;
+            }
+            slot.onclick = () => {
+                if (mode === 'save') {
+                    saves[i] = { time: Date.now(), data: currentState };
+                    localStorage.setItem('shunshun_saves', JSON.stringify(saves));
+                    alert('保存成功！');
+                    closeOverlay();
+                } else {
+                    if (save) {
+                        currentState = save.data;
+                        startGame('load');
+                        render();
+                        closeOverlay();
+                    } else {
+                        alert('这里没有存档！');
+                    }
+                }
+            };
+            container.appendChild(slot);
+        });
+        content.appendChild(container);
+    }
+
+    function showGallery() {
+        const overlay = document.getElementById('overlay-ui');
+        overlay.style.display = 'flex';
+        const content = document.getElementById('overlay-content');
+        content.innerHTML = `<div class="overlay-title">结局图鉴 (${window.unlockedEndings.length}/13)</div>`;
+        const grid = document.createElement('div');
+        grid.className = 'gallery-grid';
+
+        for (const [id, info] of Object.entries(endingsConfig)) {
+            const item = document.createElement('div');
+            const isUnlocked = window.unlockedEndings.includes(id);
+            item.className = `gallery-item ${isUnlocked ? 'unlocked' : 'locked'}`;
+            if (isUnlocked) {
+                item.innerHTML = `<div class="end-title">${info.title}</div><div class="end-desc">${info.desc}</div>`;
+            } else {
+                item.innerHTML = `<div class="end-title">???</div><div class="end-desc">Locked</div>`;
+            }
+            grid.appendChild(item);
+        }
+        content.appendChild(grid);
+    }
+
+    function resetAllData() {
+        if (confirm('⚠️ 警告：这会清空所有存档和结局图鉴，确定吗？')) {
+            localStorage.removeItem('shunshun_saves');
+            localStorage.removeItem('shunshun_endings');
+            window.unlockedEndings = [];
+            alert('数据已重置！');
+        }
+    }
+
+    function closeOverlay() {
+        document.getElementById('overlay-ui').style.display = 'none';
+    }
+
+</script>
+</body>
+</html>
